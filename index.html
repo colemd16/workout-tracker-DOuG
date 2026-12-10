@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Danny's Workout Log</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --text:#16181d; --muted:#5f6672; --line:#e1e4e9;
+  --accent:#1f5fbf; --accent-soft:#e6eefb; --done:#1d7a3e; --done-soft:#e2f4e8;
+  --skip:#a15c00; --skip-soft:#fbeedb; --today:#c2410c; --input:#ffffff; --danger:#b42318;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1115; --card:#181b21; --text:#eef0f3; --muted:#9aa2af; --line:#2b3039;
+    --accent:#6ea0ff; --accent-soft:#1d2a44; --done:#5fd08a; --done-soft:#173324;
+    --skip:#f0b15a; --skip-soft:#3a2a12; --today:#ff9a5c; --input:#11141a; --danger:#ff7b72;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:40px}
+header.top{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-weight:600;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tab small{font-weight:400;color:var(--muted);font-size:11px;white-space:nowrap}
+.tab[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab[aria-current="true"] small{color:#fff}
+main{padding:12px;max-width:640px;margin:0 auto}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.summary h2{font-size:16px;margin:0 0 2px}
+.summary .range{color:var(--muted);font-size:14px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.count{border-radius:10px;padding:8px;text-align:center;background:var(--bg);border:1px solid var(--line)}
+.count b{display:block;font-size:22px}
+.count span{font-size:12px;color:var(--muted)}
+.count.done b{color:var(--done)} .count.skipped b{color:var(--skip)}
+.cue{font-size:14px;margin:6px 0 0}
+.cue b{color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.btn.danger{color:var(--danger)}
+.saved{font-size:12px;color:var(--muted);align-self:center}
+section.session{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+section.session.today{border:2px solid var(--today)}
+section.session.is-done{border-left:6px solid var(--done)}
+section.session.is-skipped{border-left:6px solid var(--skip);opacity:.8}
+.s-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.s-head h3{margin:0;font-size:17px}
+.badge{font-size:12px;font-weight:700;color:#fff;background:var(--today);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.s-date{color:var(--muted);font-size:14px}
+.status{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0 6px}
+.status button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.status button.on-done{background:var(--done-soft);border-color:var(--done);color:var(--done)}
+.status button.on-skipped{background:var(--skip-soft);border-color:var(--skip);color:var(--skip)}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.toggle input{width:26px;height:26px;accent-color:var(--accent)}
+.low-note{font-size:14px;color:var(--skip);margin:0 0 6px;font-weight:600}
+.ex{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.ex-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ex-title b{font-size:15px}
+.presc{font-size:13px;color:var(--muted);white-space:nowrap}
+.extra{font-size:12px;color:var(--accent);font-weight:600}
+.sethead{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;margin-top:6px;font-size:12px;color:var(--muted);text-align:center}
+.setrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;margin-top:8px}
+.setrow .sn{font-size:13px;color:var(--muted);font-weight:600}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.field input{width:100%;min-height:44px;font-size:17px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--input);color:var(--text)}
+.hint{grid-column:2 / 4;font-size:12px;color:var(--accent);margin-top:-2px}
+.notes{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.notes label{font-size:13px;color:var(--muted)}
+textarea{width:100%;min-height:60px;font:inherit;font-size:15px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--input);color:var(--text);resize:vertical;margin-top:4px}
+.rest-desc{font-size:15px;margin:8px 0}
+footer.note{font-size:12px;color:var(--muted);text-align:center;padding:0 12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Danny's Workout Log</h1>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</header>
+<main>
+  <div class="summary" id="summary"></div>
+  <div id="days"></div>
+  <div class="tools">
+    <button class="btn" id="exportBtn" type="button">Export data</button>
+    <button class="btn" id="importBtn" type="button">Import data</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <button class="btn danger" id="resetBtn" type="button">Reset all</button>
+    <span class="saved" id="savedMsg" aria-live="polite"></span>
+  </div>
+</main>
+<footer class="note">Data is saved automatically in this browser on this device. Export a backup before switching browsers or phones.</footer>
+
+<script>
+(function(){
+"use strict";
+var KEY = "danny-workout-log-v1";
+
+var WEEKS = [
+  { n:1, start:"2026-12-14", label:"Dec 14-20", effort:"Stop 3 reps short of failure.", prog:"Use the listed sets and find your working weights. Write everything down." },
+  { n:2, start:"2026-12-21", label:"Dec 21-27", effort:"Stop 2 reps short of failure.", prog:"Same sets. Add reps each session; once you hit the top of the range on every set, go up 5 lb on barbells or one dumbbell size." },
+  { n:3, start:"2026-12-28", label:"Dec 28-Jan 3", effort:"Stop 1-2 reps short of failure.", prog:"Add 1 set to the first two lifts of each day. This is the hardest week." },
+  { n:4, start:"2027-01-04", label:"Jan 4-10", effort:"Stop 3 reps short of failure (deload).", prog:"Deload: keep the weights, every exercise is 2 sets." }
+];
+
+var DAYS = [
+  { key:"pushA", name:"Push A", day:"Monday" },
+  { key:"pullA", name:"Pull A", day:"Tuesday" },
+  { key:"legsA", name:"Legs A", day:"Wednesday" },
+  { key:"pushB", name:"Push B", day:"Thursday" },
+  { key:"pullB", name:"Pull B", day:"Friday" },
+  { key:"legsB", name:"Legs B", day:"Saturday" },
+  { key:"rest",  name:"Rest / active recovery", day:"Sunday", rest:true }
+];
+
+function ex(id, name, sets, reps){ return { id:id, name:name, sets:sets, reps:reps }; }
+var PLAN = {
+  pushA: [
+    ex("bench","Barbell bench press",4,"5-8"),
+    ex("db_ohp","Seated dumbbell shoulder press",3,"8-10"),
+    ex("incl_db","Incline dumbbell press",3,"8-12"),
+    ex("lat_raise","Dumbbell lateral raise",3,"12-20"),
+    ex("oh_tri","Overhead dumbbell triceps extension",3,"10-15")
+  ],
+  pullA: [
+    ex("bb_row","Barbell row",4,"6-8"),
+    ex("pullup","Pull-ups (band-assisted if needed)",3,"AMRAP, clean reps"),
+    ex("one_arm_row","One-arm dumbbell row",3,"10-12"),
+    ex("rear_fly","Rear-delt dumbbell fly",3,"15-20"),
+    ex("db_curl","Dumbbell curl",3,"8-12")
+  ],
+  legsA: [
+    ex("back_squat","Barbell back squat",4,"5-8"),
+    ex("rdl","Romanian deadlift",3,"8-10"),
+    ex("bss","Bulgarian split squat",3,"8-12 each leg"),
+    ex("leg_curl","Leg curl (or DB/slider curl)",3,"10-15"),
+    ex("calf_stand","Standing calf raise",3,"10-15")
+  ],
+  pushB: [
+    ex("bb_ohp","Standing barbell overhead press",4,"6-8"),
+    ex("incl_bench","Incline barbell or dumbbell bench",3,"8-10"),
+    ex("dips","Dips (or deficit push-ups)",3,"8-12"),
+    ex("db_fly","Dumbbell fly",3,"12-15"),
+    ex("lat_raise_b","Lateral raise",3,"15-20"),
+    ex("skull","Dumbbell skull crusher",3,"10-15")
+  ],
+  pullB: [
+    ex("deadlift","Deadlift (conventional or trap bar)",3,"4-6"),
+    ex("chinup","Chin-ups",3,"AMRAP, clean reps"),
+    ex("cs_row","Chest-supported dumbbell row",3,"10-12"),
+    ex("face_pull","Band pull-apart or face pull",3,"15-20"),
+    ex("hammer","Hammer curl",3,"10-12")
+  ],
+  legsB: [
+    ex("goblet","Goblet squat or front squat",3,"8-10"),
+    ex("hip_thrust","Barbell hip thrust",3,"8-12"),
+    ex("lunge","Walking lunge",3,"10 each leg"),
+    ex("nordic","Nordic curl or leg curl",3,"6-12"),
+    ex("calf_seat","Seated or single-leg calf raise",3,"12-20"),
+    ex("core","Hanging knee raise or plank",3,"10-15 / 45 sec")
+  ]
+};
+
+// Sets prescribed for a given week (1-4), exercise, and its position in the day (0-based)
+function setsFor(week, e, idx){
+  if (week === 4) return 2;
+  if (week === 3 && idx < 2) return e.sets + 1;
+  return e.sets;
+}
+
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function ymd(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function parseYmd(s){ var p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function addDays(s, n){ var d = parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); }
+function fmtDate(s){ var d = parseYmd(s); return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+
+var TODAY = ymd(new Date());
+
+// ---- storage ----
+var data = { version:1, sessions:{} };
+function load(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var o = JSON.parse(raw); if (o && typeof o === "object" && o.sessions) data = o; }
+  } catch(e) { /* ignore corrupt data */ }
+}
+function save(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    flash("Saved " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}));
+  } catch(e) { flash("Could not save (storage unavailable)"); }
+}
+var flashTimer;
+function flash(msg){
+  var el = document.getElementById("savedMsg");
+  el.textContent = msg;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(function(){ el.textContent = ""; }, 2500);
+}
+function sKey(w, dkey){ return "w" + w + "-" + dkey; }
+function sess(w, dkey, create){
+  var k = sKey(w, dkey);
+  if (!data.sessions[k] && create) data.sessions[k] = { status:"", low:false, notes:"", sets:{} };
+  return data.sessions[k] || null;
+}
+function getSet(w, dkey, exId, i){
+  var s = sess(w, dkey, false);
+  if (!s || !s.sets) return null;
+  return s.sets[exId + ":" + i] || null;
+}
+
+// ---- current week ----
+function currentWeek(){
+  for (var i = 0; i < WEEKS.length; i++){
+    var end = addDays(WEEKS[i].start, 6);
+    if (TODAY >= WEEKS[i].start && TODAY <= end) return WEEKS[i].n;
+  }
+  return TODAY < WEEKS[0].start ? 1 : 4;
+}
+var activeWeek = currentWeek();
+
+// ---- render ----
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+function renderTabs(){
+  var t = document.getElementById("tabs");
+  t.innerHTML = WEEKS.map(function(w){
+    return '<button class="tab" role="tab" type="button" data-week="' + w.n + '" aria-current="' + (w.n === activeWeek) + '">Week ' + w.n + '<small>' + w.label + '</small></button>';
+  }).join("");
+}
+
+function weekCounts(w){
+  var done = 0, skipped = 0, total = 0;
+  DAYS.forEach(function(d){
+    total++;
+    var s = sess(w, d.key, false);
+    if (s && s.status === "done") done++;
+    else if (s && s.status === "skipped") skipped++;
+  });
+  return { done:done, skipped:skipped, remaining: total - done - skipped, total: total };
+}
+
+function renderSummary(){
+  var w = WEEKS[activeWeek-1];
+  var c = weekCounts(activeWeek);
+  document.getElementById("summary").innerHTML =
+    '<h2>Week ' + w.n + ' of 4</h2>' +
+    '<div class="range">' + fmtDate(w.start) + (parseYmd(w.start).getFullYear() !== parseYmd(addDays(w.start,6)).getFullYear() ? ', ' + parseYmd(w.start).getFullYear() : '') + ' - ' + fmtDate(addDays(w.start,6)) + ', ' + parseYmd(addDays(w.start,6)).getFullYear() + '</div>' +
+    '<div class="counts">' +
+      '<div class="count done"><b>' + c.done + '</b><span>Done</span></div>' +
+      '<div class="count skipped"><b>' + c.skipped + '</b><span>Skipped</span></div>' +
+      '<div class="count"><b>' + c.remaining + '</b><span>Remaining</span></div>' +
+    '</div>' +
+    '<p class="cue"><b>Effort:</b> ' + esc(w.effort) + ' ' + esc(w.prog) + '</p>' +
+    '<p class="cue" style="color:var(--muted);font-size:12px">Counts all 7 days, including Sunday rest.</p>';
+}
+
+function inputCell(label, w, dkey, exId, i, kind, ph){
+  var v = getSet(w, dkey, exId, i);
+  var val = v && v[kind] != null ? v[kind] : "";
+  var id = "in-" + w + "-" + dkey + "-" + exId + "-" + i + "-" + kind;
+  return '<div class="field">' +
+    '<input aria-label="' + esc(label) + ', set ' + (i+1) + '" id="' + id + '" type="text" inputmode="' + (kind === "w" ? "decimal" : "numeric") + '" autocomplete="off" ' +
+    'data-w="' + w + '" data-day="' + dkey + '" data-ex="' + exId + '" data-set="' + i + '" data-kind="' + kind + '" ' +
+    'value="' + esc(val) + '" placeholder="' + esc(ph || "") + '"></div>';
+}
+
+function lastWeekHint(w, dkey, exId, i){
+  if (w <= 1) return "";
+  var prev = getSet(w-1, dkey, exId, i);
+  if (!prev) return "";
+  var wt = (prev.w || "").trim(), rp = (prev.r || "").trim();
+  if (!wt && !rp) return "";
+  var txt = wt && rp ? wt + " lb x " + rp : (wt ? wt + " lb" : rp + " reps");
+  return '<div class="hint">Last week: ' + esc(txt) + '</div>';
+}
+
+function renderExercise(w, d, e, idx){
+  var n = setsFor(w, e, idx);
+  var extra = (w === 3 && idx < 2) ? ' <span class="extra">+1 set</span>' : (w === 4 ? ' <span class="extra">deload</span>' : "");
+  var html = '<div class="ex" data-exid="' + e.id + '"><div class="ex-title"><b>' + esc(e.name) + '</b>' +
+    '<span class="presc">' + n + ' x ' + esc(e.reps) + extra + '</span></div>';
+    html += '<div class="sethead"><span></span><span>Weight (lb)</span><span>Reps</span></div>';
+  for (var i = 0; i < n; i++){
+    var phW = "", phR = "";
+    if (w > 1){
+      var prev = getSet(w-1, d.key, e.id, i);
+      if (prev){ phW = prev.w || ""; phR = prev.r || ""; }
+    }
+    html += '<div class="setrow" data-setrow="' + i + '"><div class="sn">Set ' + (i+1) + '</div>' +
+      inputCell("Weight (lb)", w, d.key, e.id, i, "w", phW) +
+      inputCell("Reps", w, d.key, e.id, i, "r", phR) +
+      lastWeekHint(w, d.key, e.id, i) + '</div>';
+  }
+  return html + '</div>';
+}
+
+function renderSession(w, d, dayIdx){
+  var date = addDays(WEEKS[w-1].start, dayIdx);
+  var s = sess(w, d.key, false) || { status:"", low:false, notes:"" };
+  var isToday = date === TODAY;
+  var cls = "session" + (isToday ? " today" : "") + (s.status === "done" ? " is-done" : "") + (s.status === "skipped" ? " is-skipped" : "");
+  var html = '<section class="' + cls + '" data-day="' + d.key + '" data-date="' + date + '">' +
+    '<div class="s-head"><h3>' + d.day + ' - ' + esc(d.name) + '</h3>' + (isToday ? '<span class="badge">Today</span>' : "") + '</div>' +
+    '<div class="s-date">' + fmtDate(date) + '</div>';
+
+  html += '<div class="status">' +
+    '<button type="button" data-act="done" class="' + (s.status === "done" ? "on-done" : "") + '">' + "Done" + '</button>' +
+    '<button type="button" data-act="skipped" class="' + (s.status === "skipped" ? "on-skipped" : "") + '">' + "Skipped" + '</button>' +
+    '<button type="button" data-act="clear">Clear</button>' +
+  '</div>';
+
+  if (d.rest){
+    html += '<p class="rest-desc">30-45 minute walk outside plus 10 minutes of hip and shoulder mobility. No lifting.</p>';
+  } else {
+    html += '<label class="toggle"><input type="checkbox" data-act="low"' + (s.low ? " checked" : "") + '> Low-energy day</label>';
+    if (s.low) html += '<p class="low-note">First two exercises only, then leave. It still counts.</p>';
+    var list = PLAN[d.key];
+    var show = s.low ? 2 : list.length;
+    for (var i = 0; i < show; i++) html += renderExercise(w, d, list[i], i);
+  }
+
+  var nid = "notes-" + w + "-" + d.key;
+  html += '<div class="notes"><label for="' + nid + '">Notes (optional)</label>' +
+    '<textarea id="' + nid + '" data-act="notes" placeholder="How it felt, energy, sleep...">' + esc(s.notes || "") + '</textarea></div>';
+  return html + '</section>';
+}
+
+function renderDays(){
+  document.getElementById("days").innerHTML = DAYS.map(function(d, i){ return renderSession(activeWeek, d, i); }).join("");
+}
+
+function renderAll(){ renderTabs(); renderSummary(); renderDays(); }
+
+// ---- events ----
+document.getElementById("tabs").addEventListener("click", function(ev){
+  var b = ev.target.closest(".tab");
+  if (!b) return;
+  activeWeek = Number(b.dataset.week);
+  renderAll();
+  window.scrollTo(0, 0);
+});
+
+var daysEl = document.getElementById("days");
+
+daysEl.addEventListener("input", function(ev){
+  var el = ev.target;
+  if (el.dataset && el.dataset.kind){
+    var s = sess(Number(el.dataset.w), el.dataset.day, true);
+    if (!s.sets) s.sets = {};
+    var k = el.dataset.ex + ":" + el.dataset.set;
+    if (!s.sets[k]) s.sets[k] = { w:"", r:"" };
+    s.sets[k][el.dataset.kind] = el.value;
+    save();
+  } else if (el.dataset && el.dataset.act === "notes"){
+    var sec = el.closest("section.session");
+    var s2 = sess(activeWeek, sec.dataset.day, true);
+    s2.notes = el.value;
+    save();
+  }
+});
+
+daysEl.addEventListener("change", function(ev){
+  var el = ev.target;
+  if (el.dataset && el.dataset.act === "low"){
+    var sec = el.closest("section.session");
+    var s = sess(activeWeek, sec.dataset.day, true);
+    s.low = el.checked;
+    save();
+    rerenderSession(sec.dataset.day);
+  }
+});
+
+daysEl.addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-act]");
+  if (!b) return;
+  var sec = b.closest("section.session");
+  var s = sess(activeWeek, sec.dataset.day, true);
+  var act = b.dataset.act;
+  if (act === "done") s.status = s.status === "done" ? "" : "done";
+  else if (act === "skipped") s.status = s.status === "skipped" ? "" : "skipped";
+  else if (act === "clear") s.status = "";
+  save();
+  rerenderSession(sec.dataset.day);
+  renderSummary();
+});
+
+function rerenderSession(dkey){
+  var idx = DAYS.findIndex(function(d){ return d.key === dkey; });
+  var old = daysEl.querySelector('section.session[data-day="' + dkey + '"]');
+  var tmp = document.createElement("div");
+  tmp.innerHTML = renderSession(activeWeek, DAYS[idx], idx);
+  old.replaceWith(tmp.firstChild);
+}
+
+// ---- export / import / reset ----
+document.getElementById("exportBtn").addEventListener("click", function(){
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "workout-log-" + TODAY + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+document.getElementById("importBtn").addEventListener("click", function(){ document.getElementById("importFile").click(); });
+document.getElementById("importFile").addEventListener("change", function(ev){
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try {
+      var o = JSON.parse(String(reader.result));
+      if (!o || typeof o !== "object" || !o.sessions || typeof o.sessions !== "object") throw new Error("bad");
+      if (!confirm("Import this file? It will replace the data currently saved in this browser.")) { ev.target.value = ""; return; }
+      data = o;
+      save();
+      renderAll();
+      flash("Imported");
+    } catch(e) { alert("That file is not a valid workout log export."); }
+    ev.target.value = "";
+  };
+  reader.readAsText(f);
+});
+document.getElementById("resetBtn").addEventListener("click", function(){
+  if (!confirm("Reset all logged workouts, statuses, and notes for all 4 weeks? This cannot be undone.")) return;
+  if (!confirm("Are you sure? Consider exporting a backup first.")) return;
+  data = { version:1, sessions:{} };
+  save();
+  renderAll();
+  flash("All data reset");
+});
+
+load();
+renderAll();
+
+// Exposed for testing
+window.__workout = { setsFor: setsFor, PLAN: PLAN, getData: function(){ return data; } };
+})();
+</script>
+</body>
+</html>
